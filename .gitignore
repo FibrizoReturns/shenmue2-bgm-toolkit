@@ -1,0 +1,27 @@
+# 绝不入库：游戏原始数据与衍生镜像
+*.SND
+*.PKS
+*.PKF
+*.PAKS
+*.bin
+*.gdi
+*.cdi
+*.raw
+*.dat
+*.MT5
+*.MT7
+songs/
+tree/
+overlay/
+
+# 渲染产物
+*.wav
+*.mp3
+*.flac
+*.dsf
+*.ssf
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
