@@ -1,0 +1,19 @@
+{
+  "_说明": "莎木II CD4 十二格实战映射，仅作格式示例；曲目版权归原权利人所有。",
+  "scene": 4,
+  "pks": "QKBT.PKS",
+  "rooms": {
+    "AB00": {"id": "0035E", "song": "0006_017", "source": "CD2"},
+    "QSFA": {"id": "0516A", "song": "0001_014", "source": "CD4"},
+    "QTB1": {"id": "0209E", "song": "0010_007", "source": "CD3"},
+    "Q100": {"id": "0530A", "song": "08BG18C", "source": "Shenmue I"},
+    "QSFD": {"id": "0008A", "song": "0014_004", "source": "CD1"},
+    "QSFC": {"id": "0014A", "song": "0015_008", "source": "CD1"},
+    "QSFB": {"id": "0026E", "song": "0017_017", "source": "CD1"},
+    "QGBT": {"id": "0007A", "song": "0019_001", "source": "CD1"},
+    "QJBT": {"id": "0217A", "song": "0024_007", "source": "CD3"},
+    "QLBT": {"id": "0296E", "song": "0024_011", "source": "CD3"},
+    "QKBT": {"id": "0122E", "song": "0035_022", "source": "CD1"}
+  },
+  "_注意": "QFRR（第12格，最终BOSS房）不在此表内，保留原版 0002_015。"
+}
