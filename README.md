@@ -159,7 +159,7 @@ python -m shenmue2bgm bank "08BG18C.SND" --bank 0x20 --out "08BG18C_sm2.SND"
 
 ## 已知限制
 
-- **有哑曲**：个别 DTPK 结构完整、独立渲染有声，但放进任何房间都静音。已确认三例（`0004_015`、`0034_005`、`0006_020`），静态结构上找不到判别特征，只能实机试。换曲后务必逐格试听。
+- **有哑曲，规律已查明**：个别 DTPK 结构完整、独立渲染有声，但放进任何房间都静音。已确认三例（`0004_015` 766,376 / `0034_005` 540,288 / `0006_020` 574,080），共同点是**体积都超过 512KB**。实测门槛：520,256 字节能响，524,492 字节就哑，且结果跟着曲子走、不跟房间走。选曲先按体积筛，详见 [docs/playback-size-limit.md](docs/playback-size-limit.md)。
 - **容量**：`SOUND` 目录是总量限制。实测 30MB、80MB 可以出盘，100MB 起 `buildgdi` 崩。按单曲 250~570KB 估算，在已有 232 个文件的基础上大约还能再加 150~300 首。
 - **只到引用层**：房间是否播放某条记录、什么时机播放，由脚本控制，本仓库不做干预。
 - 记录数按 `SBTS` 长度推导（`(len - 0x40) // 0x60`），目前见到的包都是 5 + 1 的分布，若遇到异常包请先 `records` 看一眼再改。
@@ -183,5 +183,18 @@ Shenmue II keeps its soundtrack in a shared pool (`SCENE/0X/SOUND`); rooms do no
 Notable findings documented here: the block id is nibble-aligned hex (not a little-endian integer); BGM playback is independent of the room's `MOTN` blocks; and Shenmue 1 tracks can be ported to Shenmue II by changing a single `bank` byte in the DTPK sequence header (`0x07` → `0x20`).
 
 Sample injection into DTPK files is already well covered by [DTPKDump](https://zachd.com/dtpk/) and is out of scope.
+
+## 更新：512KB 上限（2026-12 实测）
+
+判断「哑曲」的规律已经找到。2026-12 用两个房间对换同一对曲子做交叉实验：`0005_011`（520,256 B）换到哪都响，`0033_024`（524,492 B）换到哪都哑。房间、id 槽位、`MOTN` 块全部排除，唯一变量是文件体积。
+
+- 门槛：**`.SND` 超过 524,288 字节（512KB）必静音**
+- 全库 792 首里 717 首合格，75 首超限
+- 之前那三例哑曲全部超限：`0004_015` 766,376 / `0006_020` 574,080 / `0034_005` 540,288
+- 超限曲想用，只能重编码采样压进限内，属于另一条工序
+
+细节与全部实测数据见 [docs/playback-size-limit.md](docs/playback-size-limit.md)。
+
+**Measured 2026-12: per-track 512KB cap.** Any `.SND` above 524,288 bytes is silent in a room — independent of the room package, id slot and `MOTN` blocks. Swapping the same two tracks between two rooms kept the outcome with the track, not the room. 717 of 792 tracks in the retail pool qualify; the three previously unexplained "silent tracks" all exceed the cap.
 
 MIT licensed. No game data included.
