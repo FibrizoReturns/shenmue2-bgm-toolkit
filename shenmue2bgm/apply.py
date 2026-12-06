@@ -12,15 +12,27 @@ from . import pks, snddat
 DEFAULT_PKS = "QKBT.PKS"
 
 
-def room_pks(tree, scene, room, pks_name=DEFAULT_PKS):
-    return os.path.join(tree, "SCENE", "%02d" % scene, room, pks_name)
+def room_pks(tree, scene, room, pks_name=None):
+    """定位房间包。
+
+    不给 pks_name 时先找 <房间名>.PKS（零售盘普通房间的命名），
+    找不到再退回 QKBT.PKS（武馆格斗房读的就是这个名）。
+    """
+    base = os.path.join(tree, "SCENE", "%02d" % scene, room)
+    if pks_name:
+        return os.path.join(base, pks_name)
+    for cand in (room + ".PKS", DEFAULT_PKS):
+        p = os.path.join(base, cand)
+        if os.path.exists(p):
+            return p
+    raise FileNotFoundError("找不到房间包：%s（试过 %s.PKS / %s）" % (base, room, DEFAULT_PKS))
 
 
 def sound_dir(tree, scene):
     return os.path.join(tree, "SCENE", "%02d" % scene, "SOUND")
 
 
-def list_room_bgm(tree, scene, room, pks_name=DEFAULT_PKS):
+def list_room_bgm(tree, scene, room, pks_name=None):
     blocks = pks.read_blocks(room_pks(tree, scene, room, pks_name))
     out = []
     for blk in pks.find_prefix(blocks, "SNDDAT"):
@@ -29,7 +41,7 @@ def list_room_bgm(tree, scene, room, pks_name=DEFAULT_PKS):
 
 
 def set_room_bgm(tree, scene, room, song_id, song_name,
-                 pks_name=DEFAULT_PKS, from_song=None, from_id=None,
+                 pks_name=None, from_song=None, from_id=None,
                  index=None, all_records=False,
                  song_file=None, backup=False):
     """改一个房间的 BGM 引用。

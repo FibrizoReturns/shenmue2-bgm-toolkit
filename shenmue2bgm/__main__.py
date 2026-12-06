@@ -81,6 +81,7 @@ def cmd_room(args):
     res = apply_mod.set_room_bgm(
         args.tree, args.scene, args.room,
         song_id=args.id, song_name=args.song,
+        pks_name=args.pks,
         from_song=args.from_song, from_id=args.from_id,
         index=_parse_index(args.index), all_records=args.all,
         song_file=args.song_file, backup=args.backup)
@@ -126,6 +127,7 @@ def build_parser():
     a.add_argument("tree", help="解包出来的根目录")
     a.add_argument("--scene", type=int, default=4)
     a.add_argument("--room", required=True, help="房间目录名，如 Q100")
+    a.add_argument("--pks", help="包名，默认先找 <房间名>.PKS，再退回 QKBT.PKS")
     a.add_argument("--id", required=True)
     a.add_argument("--song", required=True)
     a.add_argument("--from-song")

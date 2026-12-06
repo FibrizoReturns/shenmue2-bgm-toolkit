@@ -5,6 +5,6 @@
 不做贴图、不做采样注入（那部分用 DTPKDump）。
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.1"
 
 from . import pks, snddat, dtpk, apply  # noqa: F401
