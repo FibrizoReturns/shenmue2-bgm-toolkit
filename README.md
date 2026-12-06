@@ -27,7 +27,7 @@ DTPK 曲目文件本身的解析和采样注入，社区已经有成熟工具（
 
 ## 背景：莎木 2 的 BGM 是「曲库 + 引用」
 
-曲文件放在 `SCENE/0X/SOUND/*.SND` 里，整碟共用。房间不直接持有曲子，房间包 `QKBT.PKS` 里有一个 `SNDDAT` 块（`SNDP` 容器），用 96 字节一条的记录说明「这个位置放哪首」。
+曲文件放在 `SCENE/0X/SOUND/*.SND` 里，整碟共用。房间不直接持有曲子，房间包里有一个 `SNDDAT` 块（`SNDP` 容器），用 96 字节一条的记录说明「这个位置放哪首」。包名跟着房间走：普通房间是 `<房间名>.PKS`（如 `QSFA.PKS`），武馆格斗房读的是 `QKBT.PKS`。
 
 所以换 BGM 有两条完全不同的路：
 
@@ -36,7 +36,7 @@ DTPK 曲目文件本身的解析和采样注入，社区已经有成熟工具（
 
 第 2 条不需要重采样、不需要重编码、不带音质损失，还能跨碟甚至跨代搬曲。
 
-一个房间里通常有 **6 条**记录，原本分别指向不同的曲子（系统音、战斗曲、环境曲等）。把这些记录**全改成同一首**，就是「进房间任何情境都放这首新 BGM」——本仓库的默认姿势。
+一个包里有几条记录不固定：武馆格斗房用的 `QKBT.PKS` 是 **6 条**，普通房间的包多是 **1~2 条**（CD4 的 32 个带 `SNDDAT` 的包实测为 0/1/2/3/4/5/6/12/16 条不等，2 条最常见）。这些记录原本分别指向不同的曲子（系统音、战斗曲、环境曲等）。把记录**全改成同一首**，就是「进房间任何情境都放这首新 BGM」——本仓库的默认姿势。
 
 ---
 
@@ -55,11 +55,17 @@ b'\x02\x60\xa0\x01'  ->  '0260A001'   （原版表内编号也是这个字段）
 
 用 `int(x, 16)` 解析会丢掉左对齐信息，一定对不上。曲名必须补零到 8 字节——7 字符的短名不补齐会残留旧字节，游戏按名找不到文件，**表现为静音但不报错**。
 
-### 2. 出声与否和 MOTN 曲块无关
+### 2. 改 12 个字节之外，块 id 还得在包里有同名块
 
-一度以为房间包里的 `MOTN` 动作表带着音色库信息，所以跨包搬曲会哑。交叉实验否掉了这个假设：同一首哑曲搬到哪个房间都哑，同一首响曲搬到哪个包都响，跨三张碟、十种不同块组合都没有影响。`MOTN` 里是 `RYOM_RYO_<块名>_动作名` 这类演出动作表，和音频无关。
+`MOTN` 里是 `RYOM_RYO_<块名>_动作名` 这类演出动作表，本身不含音频——同一首曲子换到不同房间，哑不哑跟着曲子走，与包无关。
 
-结论：**只需要关注曲文件本身和引用记录，不必迁就房间的包结构。**
+但**同房间换曲**还有第二个条件：记录里的块 id 前缀，必须在包内有同名的块。12 个格斗房的实测分布是这样的：
+
+- 只有第 6、7 格是纯改 12 字节做完的——它们的目标 id 前缀是 `0260A`，而每个包里本来就有 `0260A` 块。
+- 其余各格都把源包里与目标 id 前缀同名的块（`0258A`／`0217A`／`0187E`／`0188E`／`0008A`／`0067E`／`0259A`）搬进目标包，同时删掉原来的 `0260A` + `0260E` 两块，才出声。
+- 反例：全格统一成包里已存在的 `0260A000`、不动块结构，第 8 格直接 SH4 崩溃、第 2 格静音。
+
+所以「只改引用、不必迁就包结构」这个说法过于绝对。**当前 CLI 只做引用改写，不搬块**；目标 id 前缀与包内已有块不一致时，需要自己把源包那块整块搬过来再写引用（这是本仓库还没封装的一步，见[已知限制](#已知限制)）。
 
 ### 3. 莎木 1 的曲库可以移植，代价是 1 个字节
 
@@ -113,6 +119,8 @@ python -m shenmue2bgm room "D:\tree" --scene 4 --room QKBT ^
     --id 0122E --song 0035_022 --song-file "D:\songs\0035_022.SND" --all --backup
 ```
 
+`--room` 给目录名，包名会自动找：先试 `<房间名>.PKS`（零售盘普通房间的命名，如 `QSFA.PKS`），找不到再退回 `QKBT.PKS`（武馆格斗房读的是这个名字）。要指定别的包名用 `--pks`。
+
 看一首曲子的 DTPK 头：
 
 ```
@@ -139,7 +147,7 @@ python -m shenmue2bgm bank "08BG18C.SND" --bank 0x20 --out "08BG18C_sm2.SND"
 
 `set` / `room` 必须明确给 `--all`、`--from-song`、`--from-id` 或 `--index` 之一。
 
-这不是多余的谨慎：原版一个房间的 6 条记录指向 4~5 首**不同**的曲子，无条件全改会把系统音、战斗曲一并覆盖。要「进房间就响这首」才用 `--all`，要精细替换就按序号或按原曲名挑。
+这不是多余的谨慎：原版一个包里常有多条记录指向**不同**的曲子（`QKBT.PKS` 的 6 条就指向 4 首，含系统音、战斗曲、环境曲），无条件全改会把这些一并覆盖。要「进房间就响这首」才用 `--all`，要精细替换就按序号或按原曲名挑。
 
 ---
 
@@ -160,9 +168,10 @@ python -m shenmue2bgm bank "08BG18C.SND" --bank 0x20 --out "08BG18C_sm2.SND"
 ## 已知限制
 
 - **有哑曲，规律已查明**：个别 DTPK 结构完整、独立渲染有声，但放进任何房间都静音。已确认三例（`0004_015` 766,376 / `0034_005` 540,288 / `0006_020` 574,080），共同点是**体积都超过 512KB**。实测门槛：520,256 字节能响，524,492 字节就哑，且结果跟着曲子走、不跟房间走。选曲先按体积筛，详见 [docs/playback-size-limit.md](docs/playback-size-limit.md)。
-- **容量**：`SOUND` 目录是总量限制。实测 30MB、80MB 可以出盘，100MB 起 `buildgdi` 崩。按单曲 250~570KB 估算，在已有 232 个文件的基础上大约还能再加 150~300 首。
+- **容量**：`SOUND` 目录是总量限制。实测 30MB、80MB 可以出盘，100MB 起 `buildgdi` 崩（精确边界在 80~100MB 之间）。按单曲 250~570KB 估算，大约还能再加 150~300 首。
 - **只到引用层**：房间是否播放某条记录、什么时机播放，由脚本控制，本仓库不做干预。
-- 记录数按 `SBTS` 长度推导（`(len - 0x40) // 0x60`），目前见到的包都是 5 + 1 的分布，若遇到异常包请先 `records` 看一眼再改。
+- **不搬块**：记录里的块 id 前缀需要在包内有同名块，跨包换曲时通常要把源包那块整块搬进来（见「三条实测结论 · 2」）。这一步目前没有封装成命令，CLI 只改 12 字节引用。
+- 记录数按 `SBTS` 长度推导（`(len - 0x40) // 0x60`）。各包差异很大（CD4 实测 0~16 条），改之前先 `records` 看一眼，别假设固定 6 条。
 
 ---
 
@@ -180,7 +189,7 @@ python -m shenmue2bgm bank "08BG18C.SND" --bank 0x20 --out "08BG18C_sm2.SND"
 
 Shenmue II keeps its soundtrack in a shared pool (`SCENE/0X/SOUND`); rooms do not own music, they reference it through a `SNDDAT` (`SNDP`) table inside each room package. This toolkit edits that table — 12 bytes per record — instead of re-encoding audio, which makes cross-disc and cross-game track reuse possible without quality loss.
 
-Notable findings documented here: the block id is nibble-aligned hex (not a little-endian integer); BGM playback is independent of the room's `MOTN` blocks; and Shenmue 1 tracks can be ported to Shenmue II by changing a single `bank` byte in the DTPK sequence header (`0x07` → `0x20`).
+Notable findings documented here: the block id is nibble-aligned hex (not a little-endian integer); the reference alone is not always enough — the id prefix must match a block that exists in the room package; and Shenmue 1 tracks can be ported to Shenmue II by changing a single `bank` byte in the DTPK sequence header (`0x07` → `0x20`).
 
 Sample injection into DTPK files is already well covered by [DTPKDump](https://zachd.com/dtpk/) and is out of scope.
 
@@ -189,12 +198,21 @@ Sample injection into DTPK files is already well covered by [DTPKDump](https://z
 判断「哑曲」的规律已经找到。2026-12 用两个房间对换同一对曲子做交叉实验：`0005_011`（520,256 B）换到哪都响，`0033_024`（524,492 B）换到哪都哑。房间、id 槽位、`MOTN` 块全部排除，唯一变量是文件体积。
 
 - 门槛：**`.SND` 超过 524,288 字节（512KB）必静音**
-- 全库 792 首里 717 首合格，75 首超限
+- 全库 363 首 DTPK（唯一文件名；按内容去重是 365 首）里，**296 首在限内、67 首超限**（按内容 297 / 68）
 - 之前那三例哑曲全部超限：`0004_015` 766,376 / `0006_020` 574,080 / `0034_005` 540,288
+- 原版并不是「所有曲子都在限内」——CD4 至少有两处原版 `SNDDAT` 直接引用了超限曲（KRC1 → `0004_015`，WEG0 → `0036_001`），这些槽位是否真的播到，没有单独验证
 - 超限曲想用，只能重编码采样压进限内，属于另一条工序
 
 细节与全部实测数据见 [docs/playback-size-limit.md](docs/playback-size-limit.md)。
 
-**Measured 2026-12: per-track 512KB cap.** Any `.SND` above 524,288 bytes is silent in a room — independent of the room package, id slot and `MOTN` blocks. Swapping the same two tracks between two rooms kept the outcome with the track, not the room. 717 of 792 tracks in the retail pool qualify; the three previously unexplained "silent tracks" all exceed the cap.
+**Measured 2026-12: per-track 512KB cap.** Any `.SND` above 524,288 bytes is silent in a room — independent of the room package and id slot. Swapping the same two tracks between two rooms kept the outcome with the track, not the room. 296 of 363 retail DTPK tracks (unique filenames) qualify; the three previously unexplained "silent tracks" all exceed the cap. Note that changing the reference alone is not always enough: the block id prefix must match a block that exists in the package.
 
 MIT licensed. No game data included.
+
+---
+
+## 更新记录
+
+- **0.2.1**（2026-12）修正统计口径：曲库只数 DTPK（363 首唯一文件名 / 365 首唯一内容，296 在限内、67 超限），不再把 `SGTS`／`AMSS`／`AMBS` 算成曲；更正「只改 12 字节就够」的说法——块 id 前缀必须在包内有同名块；更正房间包命名、记录数分布、`QFRR` 在 CD3；`room` 支持自动定位包名并新增 `--pks`；`examples/rooms.json` 换成最终成品映射。
+- **0.2.0** 512KB 上限实测文档（`docs/playback-size-limit.md`）。
+- **0.1.0** 首个版本：引用表读写、DTPK `bank` 修正。
