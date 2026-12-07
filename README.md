@@ -6,7 +6,7 @@ A small toolkit for changing per-room BGM in the Dreamcast version of *Shenmue I
 
 It only touches the **reference layer**.
 
-Parsing DTPK files and injecting samples is already well covered by the community (see [Related work](docs/prior-art.md)); this repository does not reimplement that and does not conflict with it. It covers the one layer those tools do not: **which track a room points at**.
+Parsing DTPK files and injecting samples is already well covered by the community (see [Related work](docs/notes-en.md#5-prior-art-search-record-december-2026)); this repository does not reimplement that and does not conflict with it. It covers the one layer those tools do not: **which track a room points at**.
 
 ---
 
@@ -161,6 +161,10 @@ All twelve fight-room BGM swaps in that video were produced with this toolkit. M
 
 ---
 
+## Detailed notes
+
+Format tables, measurements, the eleven-room case study and the prior-art search are collected in **[docs/notes-en.md](docs/notes-en.md)** (English). The longer Chinese originals stay in `docs/*.md`.
+
 ## Related work
 
 | Project | Scope | Relation to this repository |
@@ -171,13 +175,13 @@ All twelve fight-room BGM swaps in that video were produced with this toolkit. M
 | [SND2WAV](https://shenmuesubs.sourceforge.net/download/) (SHENTRAD / FamilyGuy) | DTPK → DSF → playable | Audition and verification chain |
 | dsfdtpk / htcore | DTPK rendering | Used to reproduce and verify |
 
-The search process and conclusions behind "has anyone done this before" are in [docs/prior-art.md](docs/prior-art.md). In short: DTPK sample injection is a mature public field; the structure of the `SNDDAT` reference table, cross-disc track moves, and the Shenmue 1 → Shenmue II bank fix have no public record we could find.
+The search process and conclusions behind "has anyone done this before" are in [docs/notes-en.md](docs/notes-en.md). In short: DTPK sample injection is a mature public field; the structure of the `SNDDAT` reference table, cross-disc track moves, and the Shenmue 1 → Shenmue II bank fix have no public record we could find.
 
 ---
 
 ## Known limits
 
-- **Silent tracks exist and the rule is known**: some DTPKs are structurally complete and render fine on their own, yet stay silent in any room. Three confirmed cases (`0004_015` 766,376 / `0034_005` 540,288 / `0006_020` 574,080) all **exceed 512 KB**. Measured threshold: 520,256 bytes plays, 524,492 bytes is silent, and the outcome follows the track, not the room. Filter by size before choosing, see [docs/playback-size-limit.md](docs/playback-size-limit.md).
+- **Silent tracks exist and the rule is known**: some DTPKs are structurally complete and render fine on their own, yet stay silent in any room. Three confirmed cases (`0004_015` 766,376 / `0034_005` 540,288 / `0006_020` 574,080) all **exceed 512 KB**. Measured threshold: 520,256 bytes plays, 524,492 bytes is silent, and the outcome follows the track, not the room. Filter by size before choosing, see [docs/notes-en.md](docs/notes-en.md#3-the-512-kb-playback-limit).
 - **Capacity**: the `SOUND` directory has a total-size limit. Measured: 30 MB and 80 MB rebuild fine, 100 MB crashes `buildgdi` (the exact boundary is between 80 and 100 MB). At 250–570 KB per track that is roughly 150–300 more tracks.
 - **Reference layer only**: whether a room actually plays a record, and when, is script-driven; this repository does not intervene.
 - **No block moving**: the block id prefix in a record must exist in the package, so cross-package swaps usually require moving the source block in by hand (see "Three measured findings · 2"). That step is not packaged as a command; the CLI only edits the 12-byte reference.
@@ -198,5 +202,5 @@ MIT licensed.
 ## Changelog
 
 - **0.2.1** (2026-12) Corrected statistics: the library counts DTPK only (363 unique filenames / 365 unique contents; 296 under the limit, 67 over), no longer counting `SGTS`/`AMSS`/`AMBS` as music; corrected the "12 bytes is all you need" claim — the block id prefix must exist in the package; corrected room package naming, record-count distribution, and `QFRR` being on CD3; `room` now locates the package name automatically and gained `--pks`; `examples/rooms.json` replaced with the final mapping.
-- **0.2.0** Measured 512 KB per-track cap (`docs/playback-size-limit.md`).
+- **0.2.0** Measured 512 KB per-track cap (`docs/notes-en.md`).
 - **0.1.0** First version: reference table read/write, DTPK `bank` fix.
