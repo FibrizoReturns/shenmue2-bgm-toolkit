@@ -151,6 +151,15 @@ python -m shenmue2bgm bank "08BG18C.SND" --bank 0x20 --out "08BG18C_sm2.SND"
 
 ---
 
+
+## 视频演示
+
+实机演示见 B 站（作者 FibrizoReturns）：[DC莎木2格斗强化版发布 格斗场被我们重做了 13 处，和官方版逐项对比](https://www.bilibili.com/video/BV1zHkSz8E3c)
+
+片中十二个格斗房的专属 BGM 正是用本仓库改写引用做出来的。仅演示 mod 效果，不附带游戏文件。
+
+---
+
 ## 与已有工作的关系
 
 | 项目 | 覆盖范围 | 与本仓库的关系 |
@@ -192,6 +201,9 @@ Shenmue II keeps its soundtrack in a shared pool (`SCENE/0X/SOUND`); rooms do no
 Notable findings documented here: the block id is nibble-aligned hex (not a little-endian integer); the reference alone is not always enough — the id prefix must match a block that exists in the room package; and Shenmue 1 tracks can be ported to Shenmue II by changing a single `bank` byte in the DTPK sequence header (`0x07` → `0x20`).
 
 Sample injection into DTPK files is already well covered by [DTPKDump](https://zachd.com/dtpk/) and is out of scope.
+
+
+Video showcase (Bilibili, by FibrizoReturns): [DC Shenmue II fight-mode release — 13 changes compared with the official version](https://www.bilibili.com/video/BV1zHkSz8E3c). All twelve fight-room BGM swaps shown in the video were made with this toolkit. Mod demonstration only; no game files included.
 
 ## 更新：512KB 上限（2026-12 实测）
 
